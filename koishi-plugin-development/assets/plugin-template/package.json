@@ -1,0 +1,40 @@
+{
+  "name": "koishi-plugin-{{name}}",
+  "version": "0.1.0",
+  "description": "{{description}}",
+  "main": "lib/index.js",
+  "typings": "lib/index.d.ts",
+  "files": [
+    "lib"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "keywords": [
+    "chatbot",
+    "koishi",
+    "plugin",
+    "{{name}}"
+  ],
+  "peerDependencies": {
+    "koishi": "^4.18.11"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "koishi": "^4.18.11",
+    "typescript": "^5.9.0"
+  },
+  "koishi": {
+    "description": {
+      "en": "{{description}}",
+      "zh": "{{description}}"
+    },
+    "service": {
+      "required": [],
+      "optional": [],
+      "implements": []
+    }
+  }
+}
