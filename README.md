@@ -10,6 +10,7 @@
 
 | 技能 | 一句话 | 适用场景 |
 | --- | --- | --- |
+| [`chatluna-v2-plugin-development`](./chatluna-v2-plugin-development/) | 基于 Cordis 4 开发、测试和打包 ChatLuna v2 插件 | 新建独立插件、移植 Koishi 插件、接入 AI 工具、消息推送与 WebUI |
 | [`koishi-plugin-development`](./koishi-plugin-development/) | Koishi v4 插件开发全流程指南：骨架 → 配置 → 指令 → 数据库 → 发布 | 编写 / 修改 / 审查 / 发布 `koishi-plugin-*`；排查 `ctx.command`、`ctx.model`、热重载、i18n 问题 |
 
 > 后续技能按 `kebab-case/` 目录平铺新增，并同步更新上表与下方「技能详情」。
@@ -19,6 +20,12 @@
 ```text
 personal-skillset-bigxingyun/
 ├── README.md                        # 导航（本文件）
+├── chatluna-v2-plugin-development/
+│   ├── SKILL.md                     # 开发方式和验收步骤
+│   ├── agents/openai.yaml           # Codex 技能信息
+│   ├── references/                  # 工程交付、运行时、AI 与 WebUI
+│   ├── assets/command/              # 独立 ESM 指令插件
+│   └── scripts/smoke-command.mjs    # 加载、回复、卸载和重载测试
 └── koishi-plugin-development/
     ├── SKILL.md                     # 入口：任务分流表 + 十条硬规则 + 故障速查
     ├── references/                  # 11 篇专题，按需加载，不必通读
@@ -38,6 +45,8 @@ personal-skillset-bigxingyun/
 ```
 
 ## 快速开始
+
+以下以 `koishi-plugin-development` 为例。安装 ChatLuna v2 技能时，将复制命令中的目录名替换为 `chatluna-v2-plugin-development`。
 
 ```powershell
 git clone git@github.com:bigxingyun/personal-skillset-bigxingyun.git
@@ -69,6 +78,15 @@ cp -r personal-skillset-bigxingyun/koishi-plugin-development ~/.agents/skills/
 > 帮我写一个 koishi-plugin-roll，支持 `roll 2d6`，并把结果写进数据库统计。
 
 ## 技能详情
+
+### chatluna-v2-plugin-development
+
+面向 **ChatLuna v2、Cordis 4 和 Node.js 24**。从 [技能入口](./chatluna-v2-plugin-development/SKILL.md) 选择独立包、实例工作区或主仓库插件的开发方式。
+
+- [工程与交付](./chatluna-v2-plugin-development/references/packaging.md) 涵盖清单、Koishi 兼容层、加载、构建和离线交付。
+- [运行时开发](./chatluna-v2-plugin-development/references/runtime.md) 涵盖指令、权限、消息路由、订阅、配置回写和数据存储。
+- [AI 与 WebUI](./chatluna-v2-plugin-development/references/extensions.md) 涵盖工具注册、模型调用、会话上下文与控制台页面。
+- [指令模板](./chatluna-v2-plugin-development/assets/command/) 配有[冒烟测试脚本](./chatluna-v2-plugin-development/scripts/smoke-command.mjs)，通过已安装依赖的 v2 宿主和模拟私聊验证两轮加载、单次回复和卸载。
 
 ### koishi-plugin-development
 

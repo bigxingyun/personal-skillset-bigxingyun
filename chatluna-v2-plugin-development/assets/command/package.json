@@ -1,0 +1,21 @@
+{
+  "name": "chatluna-plugin-v2-greet",
+  "version": "0.1.0",
+  "description": "ChatLuna v2 greeting command",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["index.js"],
+  "keywords": ["chatluna-plugin"],
+  "engines": { "node": ">=24" },
+  "cordis": {
+    "description": { "zh": "问候指令", "en": "Greeting command" },
+    "service": { "required": ["koishi"] }
+  },
+  "dependencies": { "schemastery": "3.18.0" },
+  "peerDependencies": { "chatluna": "^2.0.0-alpha.0", "cordis": "^4.0.0-rc.12" },
+  "peerDependenciesMeta": { "chatluna": { "optional": true }, "cordis": { "optional": true } }
+}
