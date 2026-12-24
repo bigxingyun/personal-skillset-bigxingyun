@@ -22,6 +22,7 @@ description: 开发、迁移、排错、测试和打包 ChatLuna v2（ChatLunaV2
 
 - 涉及新建、包身份、加载、构建、离线目录、市场或排错，读 [工程与交付](references/packaging.md)。
 - 涉及命令、权限、消息钩子、推送、配置回写、数据库或热重载，读 [运行时开发](references/runtime.md)。
+- 涉及图片卡片、中文字体、OneBot / NapCat、远程控制台或 npm 发布验证，读 [图片投递与部署排障](references/image-delivery.md)。分别检查渲染、适配器编码和平台回执。
 - 涉及工具、模型、会话上下文、路由设置或控制台页面，读 [AI 与 WebUI](references/extensions.md)。
 
 ## 实现与验收
