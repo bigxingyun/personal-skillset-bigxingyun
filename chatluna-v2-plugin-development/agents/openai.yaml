@@ -1,4 +1,4 @@
 interface:
   display_name: "ChatLuna v2 插件开发"
-  short_description: "基于 Cordis 4 开发、调试、测试和打包 ChatLuna v2 插件"
-  default_prompt: "使用 $chatluna-v2-plugin-development 为 ChatLuna v2 开发插件，并验证加载、功能和卸载重载。"
+  short_description: "开发 ChatLuna v2 插件，排查图片与消息投递，验证部署和发布包"
+  default_prompt: "使用 $chatluna-v2-plugin-development 开发或排查 ChatLuna v2 插件，验证实际加载路径、功能和卸载重载，并说明验证范围。"

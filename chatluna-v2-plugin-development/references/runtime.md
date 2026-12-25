@@ -5,6 +5,7 @@
 - 对照 `plugins/chat/chat-block/src/index.ts`（消息拦截）、`plugins/chat/draw/src/index.ts`（可选指令与工具）、`plugins/chat/chat-commands/src/index.ts`（指令、i18n、权限）。TS 使用 `import type { Context } from 'cordis'`，类型增强按需 `import type {} from 'koishi'`、`import type {} from '@chatluna/chat'` 等。运行时的 `inject` 仍需单独声明。
 - 必须的服务放在导出的 `inject`，直接访问 `ctx.service`。仅某块功能要求服务时，用 `ctx.inject(['tools'], ctx => { … })` 并在子上下文上注册，服务消失时自动卸载。仅允许真正可选的运行时查询走 `ctx.get('service')`。新服务继承 `Service`，`super(ctx, 'snake_case')`，用 `declare module 'cordis'` 增强 Context、Events。通过 `ctx.plugin` 挂进当前上下文。
 - 直接调用已有生命周期管理的 `ctx.on`、`ctx.command`、`ctx.tools.define`。额外资源用 `ctx.effect(() => () => …)`，需要异步释放时返回 async 清理函数。先注册清理，再启动工作。请求携带取消信号，重载先停止调度、取消请求、等待在途任务，再关闭存储。轮询用上一轮完成后再调度或合并并发调用，避免旧回调重启已卸载的定时器。
+- 公开查询可在父插件内共用客户端，指令与 AI 工具分别在可选服务的子上下文中注册，避免一个服务卸载就关闭另一方仍需的客户端。单调用取消与实例卸载的区别见[数据查询与测试](data-queries.md)。
 - 服务端异步链优先 await，需脱离同步事件时用 `@chatluna/utils` 的 `detached(ctx, label, fn)`。独立包无法解析该库时自行跟踪 Promise 和错误。日志用 `ctx.logger`，避免输出凭证和私聊内容。
 
 ## 命令、权限与事件选择
@@ -28,6 +29,7 @@ export function apply(ctx: Context, config: Config) {
 ```
 
 - action 返回消息会自动发送。已手动 `await session.send(...)` 时防止再返回一份。访问 session 前按实际签名判断其是否存在。`chatluna.*` 的父命令由 `packages/core/core/src/index.ts` 创建，扩展只注册自己的子命令。使用 `ctx.i18n.define` 时确保 i18n 服务可用。
+- 需要判断平台回执时区分顶层与嵌套指令。避免在子命令中向真实会话额外发送，回退条件和模拟测试见[图片与消息排障](image-delivery.md)。
 - 管理命令按需求设置 `authority`。涉及目标范围、角色、批量发送、持久化变更时核实当前主体和目标权限。依赖 `permissions` 时可 `await ctx.permissions.levelOf({ platform: s.platform, selfId: s.selfId, user: s.userId, guild: s.guildId, channel: s.channelId, isDirect: s.isDirect }, s)`。群角色和机器人权限的适用范围分开判断。测试低权限拒绝且状态不变。
 - 事件精确语义看 `packages/chat/core/src/types.ts` 及实际触发处。`chat/before-receive` 返回 true 让 chat 忽略，后续中间件仍可能继续，返回字符串可替换送往引擎的文本。`chat/before-observe` 可单独禁止观察入史。全链屏蔽还需处理 Koishi middleware，放行时返回 `next()`。`chat/receive`、`chat/settle` 用于事后通知。
 - `chat/before-reply` 针对拆分前的模型回复，`chat/before-send` 是出站 waterfall，修改 `payload.content` 后 `return next()`，空内容会拦截。别给所有 before 事件统一返回 true，逐项看签名和调用方。

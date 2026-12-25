@@ -29,7 +29,7 @@
 ## 测试与排障
 
 - 独立包遵循其锁文件和 scripts。有 npm 锁文件的干净目录可 `npm ci`，按包运行 `npm test`、`npm run build`、`npm run test:v2`。安装前确认脚本影响，已有可用依赖无需重装。对于上文两个独立插件的集成测试，可在各自目录直接执行 `node tests/cordis.mjs` 或构建后的 `node tests/v2-smoke.mjs`。默认读取相邻镜像，`CHATLUNA_V2_DIR` 可覆盖。前者模拟指令与投递，后者模拟外部 API 与机器人。
-- 交付 npm 包前查 `npm pack --dry-run --json`，再把真实 tgz 解到干净临时项目，装生产依赖或接入目标宿主。核对入口、声明、静态资源、README、无私有数据，并复跑关键功能。预览打包也可能执行生命周期脚本。Windows 上若 `npm` 指向失效的全局入口，用 `Get-Command npm -All` 排查，核实实际安装位置后运行 `npm --version`。
+- Windows 上若 `npm` 指向失效的全局入口，用 `Get-Command npm -All` 排查，核实安装位置后可用 `node <npm-cli.js 的实际路径> --version`。打包、隔离验证和上线按[部署与发布](release.md)执行。
 - 主仓库按当前 `AGENTS.md`。官方插件路径与 `@chatluna/<basename>` 对应，检查依赖、`tsconfig.json` references 和插件树。内核不反向导入插件实现。使用其他插件提供的服务需声明 peer，类型引用配 devDependencies。仓库内相对导入省略后缀。非平凡变更配中英 Agent Notes 和行为测试，按仓库要求检查 changelog。
 - 主仓库使用自己的 Yarn。Windows 上用 `Get-Command yarn -All` 确认是否存在 Hadoop 同名命令。核实 `.yarnrc.yml` 的 yarnPath，当前可从根目录执行 `node .yarn/releases/yarn-4.18.1.cjs --version`，将后续 `yarn` 替换为这个完整入口。`tsconfig.base.json` 的 `emitDeclarationOnly` 意味着类型检查不生成 JS。`lib` 只有 `.d.ts` 或包无法解析时先检查实际输出，再按需 `yarn build`（Yakumo 的 tsc、rolldown、WebUI）。按范围跑 `yarn vitest run tests/unit/cli-template.test.ts tests/unit/plugin-market.test.ts` 等。提交前按仓库运行 `yarn lint`、`yarn lint:repo`、`yarn typecheck`、`yarn test:unit`。`external/` 受 Git 忽略，仓库门禁不全面覆盖它，单独验证其包。
 - 启动无响应时按顺序核对树中的组、条目和停用状态，实际包入口、Schema 加载错误、兼容层和等待中的依赖，最后核对指令前缀、权限及平台路由。脚手架成功、包可导入、插件已激活和消息能送达是四个独立检查。

@@ -6,15 +6,21 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const [host, entry, input, expected, configPath] = process.argv.slice(2)
-if (!host || !entry || !input?.startsWith('/') || expected === undefined) {
-  throw Error('Usage: node smoke-command.mjs HOST_DIR ENTRY_JS /command EXPECTED_TEXT [CONFIG_JSON_FILE]')
+const [host, entry, input, ...args] = process.argv.slice(2)
+const both = args.includes('--both')
+const png = args.includes('--png')
+const rest = args.filter(arg => arg !== '--both' && arg !== '--png')
+const expected = png ? undefined : rest.shift()
+const configPath = rest.shift()
+if (!host || !entry || !input?.startsWith('/') || (!png && expected === undefined) || rest.length) {
+  throw Error('Usage: node smoke-command.mjs HOST_DIR ENTRY_JS "/command args" (EXPECTED_TEXT | --png) [CONFIG_JSON_FILE] [--both]')
 }
 const req = createRequire(resolve(host, 'package.json'))
 const load = (id) => import(pathToFileURL(req.resolve(id)))
 const { Context } = await load('cordis')
 const { Session } = await load('@satorijs/core')
 const { default: Loader } = await load('@cordisjs/plugin-loader')
+const Encoder = png ? (await load('koishi-plugin-adapter-onebot')).OneBotMessageEncoder : undefined
 const pluginUrl = pathToFileURL(resolve(entry)).href
 const config = configPath ? JSON.parse(readFileSync(configPath, 'utf8').replace(/^\uFEFF/, '')) : {}
 const ctx = new Context()
@@ -22,22 +28,49 @@ const dir = mkdtempSync(join(tmpdir(), 'v2-command-'))
 ctx.baseUrl = pathToFileURL(dir).href + '/'
 process.chdir(dir)
 const sent = []
+async function checkPng(elements) {
+  assert.equal(elements.length, 1, 'Expected a single image')
+  const [image] = elements
+  assert.ok(image.type === 'img', 'Expected img, check if the plugin fell back to text')
+  const src = image.attrs.src
+  const prefix = 'data:image/png;base64,'
+  assert.ok(typeof src === 'string' && src.startsWith(prefix), 'Expected inline PNG')
+  const payload = src.slice(prefix.length)
+  const bytes = Buffer.from(payload, 'base64')
+  assert.ok(bytes.length >= 33 && bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' &&
+    bytes.toString('ascii', 12, 16) === 'IHDR' && bytes.readUInt32BE(16) && bytes.readUInt32BE(20) &&
+    bytes.subarray(-12).toString('hex') === '0000000049454e44ae426082', 'Invalid PNG header, dimensions or end')
+  // Exercise the installed adapter without creating a live bot or flushing its message queue.
+  const encoder = Object.create(Encoder.prototype)
+  encoder.children = []
+  encoder.stack = [{ type: 'message', author: {}, children: [] }]
+  await encoder.visit(image)
+  const [segment] = encoder.children
+  assert.ok(encoder.children.length === 1 && segment.type === 'image' &&
+    segment.data.file === 'base64://' + bytes.toString('base64'), 'OneBot image bytes changed')
+  console.log('PNG', bytes.readUInt32BE(16), 'x', bytes.readUInt32BE(20), bytes.length, 'bytes')
+}
 const bot = {
   ctx, platform: 'onebot', selfId: '10000',
   async sendMessage(channel, elements) {
-    assert.equal(channel, 'c1')
-    sent.push(elements.map(el => el.attrs.content ?? el.toString()).join(''))
+    if (png) await checkPng(elements)
+    else assert.ok(elements.map(el => el.attrs.content ?? el.toString()).join('') === expected,
+      'Unexpected reply text (content omitted)')
+    sent.push(channel)
     return ['m1']
   }
 }
-async function dispatch() {
+async function dispatch(direct) {
+  const id = direct ? 'c1' : 'group'
+  const before = sent.length
   const session = new Session(bot, {
     type: 'message', selfId: bot.selfId, platform: bot.platform, user: { id: 'u1' },
-    channel: { id: 'c1', type: 1 }, message: { id: 'test-' + sent.length }
+    channel: { id, type: direct ? 1 : 0 }, ...(!direct && { guild: { id } }),
+    message: { id: 'test-' + sent.length }
   })
   session.content = input
   await new Promise((done, fail) => {
-    const timer = setTimeout(() => fail(Error('Middleware timed out')), 5000)
+    const timer = setTimeout(() => { off(); fail(Error('Middleware timed out')) }, 5000)
     const off = ctx.on('middleware', current => {
       if (current.id !== session.id) return
       clearTimeout(timer)
@@ -46,6 +79,7 @@ async function dispatch() {
     })
     ctx.emit('message', session)
   })
+  assert.deepEqual(sent.slice(before), [id], 'Expected exactly one matching reply in ' + id)
 }
 try {
   await ctx.plugin((await load('@cordisjs/plugin-logger')).default)
@@ -61,13 +95,12 @@ try {
     assert.ok(plugin?.fiber, 'Plugin did not load')
     await plugin.fiber.await()
     assert.ok(names().length > baseline.length, 'No new command. Check injection, entry and config.')
-    sent.length = 0
-    await dispatch()
-    assert.deepEqual(sent, [expected], 'Expected exactly one matching text response')
+    await dispatch(true)
+    if (both) await dispatch(false)
     await ctx.loader.root.remove('probe')
     await ctx.loader.await()
     assert.deepEqual(names(), baseline, 'Command registration leaked on unload')
-    console.log('Pass ' + round + ': load, reply, unload')
+    console.log('Pass ' + round + ': load, ' + (both ? 'private + group' : 'private') + ', unload')
   }
 } finally {
   try {

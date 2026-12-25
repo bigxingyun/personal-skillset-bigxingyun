@@ -10,7 +10,7 @@
 
 | 技能 | 一句话 | 适用场景 |
 | --- | --- | --- |
-| [`chatluna-v2-plugin-development`](./chatluna-v2-plugin-development/) | 基于 Cordis 4 开发、测试和打包 ChatLuna v2 插件 | 新建独立插件、移植 Koishi 插件、接入 AI 工具、消息推送与 WebUI |
+| [`chatluna-v2-plugin-development`](./chatluna-v2-plugin-development/) | 基于 Cordis 4 开发、调试、测试和发布 ChatLuna v2 插件 | 数据查询、图片卡片、OneBot 联调、AI 工具、消息推送、WebUI 和部署验收 |
 | [`koishi-plugin-development`](./koishi-plugin-development/) | Koishi v4 插件开发全流程指南：骨架 → 配置 → 指令 → 数据库 → 发布 | 编写 / 修改 / 审查 / 发布 `koishi-plugin-*`；排查 `ctx.command`、`ctx.model`、热重载、i18n 问题 |
 
 > 后续技能按 `kebab-case/` 目录平铺新增，并同步更新上表与下方「技能详情」。
@@ -23,9 +23,9 @@ personal-skillset-bigxingyun/
 ├── chatluna-v2-plugin-development/
 │   ├── SKILL.md                     # 开发方式和验收步骤
 │   ├── agents/openai.yaml           # Codex 技能信息
-│   ├── references/                  # 工程交付、运行时、AI 与 WebUI
+│   ├── references/                  # 工程、运行时、查询、AI、图片投递与发布
 │   ├── assets/command/              # 独立 ESM 指令插件
-│   └── scripts/smoke-command.mjs    # 加载、回复、卸载和重载测试
+│   └── scripts/                     # 指令冒烟测试和 npm 归档校验
 └── koishi-plugin-development/
     ├── SKILL.md                     # 入口：任务分流表 + 十条硬规则 + 故障速查
     ├── references/                  # 11 篇专题，按需加载，不必通读
@@ -86,7 +86,10 @@ cp -r personal-skillset-bigxingyun/koishi-plugin-development ~/.agents/skills/
 - [工程与交付](./chatluna-v2-plugin-development/references/packaging.md) 涵盖清单、Koishi 兼容层、加载、构建和离线交付。
 - [运行时开发](./chatluna-v2-plugin-development/references/runtime.md) 涵盖指令、权限、消息路由、订阅、配置回写和数据存储。
 - [AI 与 WebUI](./chatluna-v2-plugin-development/references/extensions.md) 涵盖工具注册、模型调用、会话上下文与控制台页面。
-- [指令模板](./chatluna-v2-plugin-development/assets/command/) 配有[冒烟测试脚本](./chatluna-v2-plugin-development/scripts/smoke-command.mjs)，通过已安装依赖的 v2 宿主和模拟私聊验证两轮加载、单次回复和卸载。
+- [数据查询与测试](./chatluna-v2-plugin-development/references/data-queries.md) 涵盖数据口径、趋势、缓存、限流和取消。
+- [图片与消息排障](./chatluna-v2-plugin-development/references/image-delivery.md) 涵盖布局、字体、OneBot 编码、NapCat 联调和回执处理。
+- [部署与发布](./chatluna-v2-plugin-development/references/release.md) 配有[归档校验脚本](./chatluna-v2-plugin-development/scripts/verify-package.mjs)，用于核对制品、可选依赖隔离和下载完整性。
+- [指令模板](./chatluna-v2-plugin-development/assets/command/) 配有[冒烟测试脚本](./chatluna-v2-plugin-development/scripts/smoke-command.mjs)，用已安装依赖的 v2 宿主和模拟私聊、群聊验证两轮加载、文字或图片回复和卸载。
 
 ### koishi-plugin-development
 

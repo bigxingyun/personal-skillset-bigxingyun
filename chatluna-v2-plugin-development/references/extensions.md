@@ -2,6 +2,8 @@
 
 ## 为模型提供工具
 
+同一查询兼有指令和工具时，共用业务函数与缓存。按[数据查询与测试](data-queries.md)分离工具结果和卡片模型。分别验证框架调用是否成功与业务返回是否有数据，工具执行成功也可能返回业务错误。模拟权限拒绝时断言查询函数没有被调用。
+
 读 `packages/tool/core/src/{types,spec,service,run}.ts` 和 `plugins/background/background/src/tools.ts`。如果只有这一项能力，入口 `inject = ['tools']`。兼有指令时可拆为独立的 `ctx.inject` 分支。下面是可挂载到插件的只读工具模块。
 
 ```ts
