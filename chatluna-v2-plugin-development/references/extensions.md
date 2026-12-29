@@ -51,4 +51,5 @@ export function apply(ctx: Context) {
 1. 普通配置优先用原生 Schema 表单。需要独立页面、交互动作或仪表盘时，参考 `plugins/schedule/schedule-webui` 的 `package.json`、`src/index.ts`、`src/types.ts`、`client/index.ts` 和页面。用同一包管理服务端与浏览器入口，公共数据契约保持对浏览器安全。
 2. 服务端注入 `chatluna_webui`，按目录结构调用 `ctx.chatluna_webui.addEntry({ baseUrl: import.meta.url, source: '../client/index.ts', bundle: '../dist/client.js' })`。用 `state` 暴露数据，`action` 指定输入 Schema 并在服务端核实权限，按需用 `@chatluna/ui-server` 的 `requireActionLevel`。用 `refreshOn` 或 `refresh` 触发更新。区分可选服务不可用与空数据。
 3. 客户端注册 `ctx.locale.register` 和 `ctx.slots.route`，按需使用 widget 等槽位与懒加载。提供 `client/locales/{zh,en}.yml`。优先用 `@chatluna/ui-kit`、SchemaForm、已有目录组件和 `@chatluna/ui-storage`。浏览器代码避免加载 Node 依赖。
-4. 检查 `./client` 导出、`tsconfig.client.json`、`files` 的 client、dist 和实际引用资源。构建后从交付包测页面加载、权限拒绝、保存后刷新、切换语言、禁用重启后无重复路由。开发源码路径加载成功不能证明生产 bundle 存在。
+4. 检查 `./client` 导出、`tsconfig.client.json`、`files` 的 client、dist 和实际引用资源。构建后从交付包测页面加载、未认证 / 普通用户 / 管理员、无权限副作用、保存后刷新、语言切换、重载及断开订阅。开发源码可加载不能证明生产 bundle 存在。
+5. 版本差异：旧测试可能用 `ui.graph()`；56f0e4a 内部清单入口为异步 `await ui.manifest.graph()`（`packages/ui/server/src/manifest.ts`）。它是诊断/测试接口，不作为第三方插件的生产依赖。正式注册仍使用 `addEntry/state/action/refresh`，接口以安装版为准。不要因为测试夹具迁移而绕过真正的权限、加载与 HTTP 实测。

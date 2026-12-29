@@ -25,7 +25,7 @@ personal-skillset-bigxingyun/
 │   ├── agents/openai.yaml           # Codex 技能信息
 │   ├── references/                  # 工程、运行时、查询、AI、图片投递与发布
 │   ├── assets/command/              # 独立 ESM 指令插件
-│   └── scripts/                     # 指令冒烟测试和 npm 归档校验
+│   └── scripts/                     # 宿主识别、指令冒烟和归档校验
 └── koishi-plugin-development/
     ├── SKILL.md                     # 入口：任务分流表 + 十条硬规则 + 故障速查
     ├── references/                  # 11 篇专题，按需加载，不必通读
@@ -89,6 +89,7 @@ cp -r personal-skillset-bigxingyun/koishi-plugin-development ~/.agents/skills/
 - [数据查询与测试](./chatluna-v2-plugin-development/references/data-queries.md) 涵盖数据口径、趋势、缓存、限流和取消。
 - [图片与消息排障](./chatluna-v2-plugin-development/references/image-delivery.md) 涵盖布局、字体、OneBot 编码、NapCat 联调和回执处理。
 - [部署与发布](./chatluna-v2-plugin-development/references/release.md) 配有[归档校验脚本](./chatluna-v2-plugin-development/scripts/verify-package.mjs)，用于核对制品、可选依赖隔离和下载完整性。
+- [宿主识别脚本](./chatluna-v2-plugin-development/scripts/inspect-host.mjs)：只读检查目标宿主提交、Node、依赖版本与实际模块解析。
 - [指令模板](./chatluna-v2-plugin-development/assets/command/) 配有[冒烟测试脚本](./chatluna-v2-plugin-development/scripts/smoke-command.mjs)，用已安装依赖的 v2 宿主和模拟私聊、群聊验证两轮加载、文字或图片回复和卸载。
 
 ### koishi-plugin-development

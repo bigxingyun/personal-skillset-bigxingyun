@@ -1,16 +1,14 @@
-# 部署与发布
+# 验证、部署与发布
 
-按本次约定选择步骤。仅开发时留在本地。Git 推送、npm 发布、服务器切换、真实消息测试和 GitHub Release 各有独立影响。王者荣耀插件约定先验服务器再发 npm，服务器同步到同一版本，不额外创建标签或 GitHub Release。其他项目按各自约定执行。
+发布、仓库推送、服务器切换和实际消息是不同操作；仅执行本次授权的步骤。测试失败不发布。实际包、配置和运行版本分别核对。
 
-## 1. 核对版本和交付范围
+## 1. 候选包和安装
 
-- 对比当前源码、锁文件、Git 分支、目标 registry 的已发布版本、`dist-tags` 和服务器实际入口。不要从旧的同名 tgz、预览目录名推断版本。核对包名与目标仓库，保留用户无关改动。
-- 按 SemVer 数字比较版本。实际案例中 `0.0.7` 低于 `0.0.62`。遇到指定版本倒退或已占用，先解释影响并与用户确认，不能擅改版本或覆盖已发布内容。该插件选择 `0.1.0`，后续兼容修复如 `0.1.1`，新增功能如 `0.2.0`。旧依赖范围可能无法自动升级，文档给出显式升级方法。
-- 使用项目包管理器同步清单和锁文件。npm 项目在确认生命周期脚本后可用 `npm version <版本> --no-git-tag-version`。同步帮助、配置说明、升级示例和不兼容项。用 `git diff --check` 和拟提交文件清单排除令牌、配置备份、二维码、测试消息以及构建缓存。
+- 确认包名、版本、项目分支、锁文件、真实加载入口及 registry。SemVer 按数字比较：0.0.7 小于 0.0.62。已占用/倒退版本按实际影响处理，不覆盖发布内容。
+- 本地编译与行为测试后检查 `npm pack --dry-run --json`。注意 prepack 可能执行脚本；审阅文件清单、exclude 用户配置、密钥、测试消息、二维码和 cache。
+- 生成唯一候选归档，从源码树外的空目录测试安装与实际宿主。避免 Node 沿父目录捡到开发依赖或宿主偶然安装的模块。另建无 optional 依赖环境测试降级；不要卸载用户原有依赖。原生依赖在目标 OS/arch 安装，不复制 Windows node_modules 到 Linux。
 
-## 2. 在独立目录验证实际归档
-
-按项目脚本执行行为测试、构建、宿主集成测试。检查 `prepack` 等生命周期脚本，预览打包也可能执行代码。审阅 `npm pack --dry-run --json` 的文件清单。以下 PowerShell 示例适用于可信的独立 npm 包，当前目录为源码根，`$skill` 为技能目录。每个命令失败时先处理该错误。
+PowerShell 示例（当前目录为独立包源码，`$skill` 是本技能绝对路径）：
 
 ```powershell
 $work = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()))).FullName
@@ -20,52 +18,28 @@ $packages = @(Get-ChildItem -LiteralPath $work -Filter '*.tgz' -File)
 if ($packages.Count -ne 1) { throw 'expected one candidate' }
 $archive = $packages[0].FullName
 node "$skill/scripts/verify-package.mjs" $archive --source .
-if ($LASTEXITCODE) { throw 'candidate mismatch' }
+if ($LASTEXITCODE) { throw 'archive mismatch' }
 ```
 
-- [校验脚本](../scripts/verify-package.mjs) 依赖 Node 24 和系统 `tar`。仅读取可信本地 npm tgz，不安装或执行包。检查清单、主入口、声明（若声明了 `types`）、可选的额外文件以及归档 SHA-256、SHA-512。适用于普通 `main` 或简单 ESM 根导出。复杂条件导出和资源需另按实际加载方式验证。文件比对只覆盖指定路径，不能代替文件清单审阅。
-- 验证消费者安装时，在源码树外的新项目用包管理器安装该绝对路径 tgz，按包名测试导出。需复现锁定依赖时，解到独立空目录后将源码锁文件复制到解包根，再用 `npm ci --omit=dev`。只有确认不依赖安装脚本时再加 `--ignore-scripts`。前者测试消费者解析，后者复现锁文件环境。生产依赖与仅开发依赖分开。
-- 将 `$installed` 指向安装后**包根目录**，再执行 `node "$skill/scripts/verify-package.mjs" $archive --source . --installed $installed --check lib/cards/draw.js --check lib/trend.js`。示例文件按实际改动替换。运行项目的宿主测试时让入口明确指向安装目录。王者插件支持 `WZRY_ENTRY`、`CHATLUNA_V2_DIR` 和 `node tests/v2.mjs`，设变量前保留原值，完成后恢复。
-- 纯文字回退另装一份 `--omit=dev --omit=optional`。本次在仓库内的 `dist` 下安装时，Node 沿父目录找到了开发用的画布库，导致测试仍返回 PNG。用源码树外的空目录，按安装入口核实解析结果，再设置该项目的 `WZRY_TEXT_ONLY=1` 验证实际文字回复。仅设测试变量不能移除依赖。
+安装后用真实包根 `--installed "$installed"`，另加必要资产 `--check dist/client.js`，无可选依赖环境可用 `--absent '<模块名>'`。脚本检查文件路径、manifest、入口/声明及指定文件 SHA256、整体 SHA256/SHA512，不执行包、不是完整 ESM/平台/安全审计。按包名加载并运行功能和卸载用例；禁止仅比较源码目录。
 
-```powershell
-node "$skill/scripts/verify-package.mjs" $archive --installed $textOnlyRoot --absent '@napi-rs/canvas' --absent image-size
-```
+## 2. 宿主更新与私有部署
 
-`--absent` 使用从入口创建的 `require.resolve`，适合上述可选包。对 ESM 条件导出、加载钩子或宿主注入依赖，还要通过真实导入路径验证。不要为测试卸载用户项目依赖。
+1. 用 [inspect-host](../scripts/inspect-host.mjs) 和实际服务命令确认当前宿主版本、用户、Node、入口、数据目录、旧包和回滚点。区分源仓库（可能是强制更新快照）、构建目录和生产运行目录。干净工作区才切换；保留旧提交或分支，不用强制 reset 覆盖用户改动。
+2. 若私库只在开发机授权访问，从本机拉取经核验提交；生成源码/跨平台构建归档，两端校验 SHA256，通过已授权 SSH/文件传输送目标机。不要传私钥、token、用户配置或 Windows 原生 node_modules。目标平台按锁文件单独安装。以真正服务用户在隔离目录执行。
+3. 低内存机器不同时构建多套或压测生产。记录可用内存、CPU/磁盘与实际压力，限制并发/测试时长/优先级，先在资源更充足机器构建可移植产物。CPU 负载在安装后可能尚未恢复；资源准入超时先核对采样，再决定是否复跑，不能因此关闭硬限。
+4. 隔离验证待上线宿主、实际候选、现有已启用插件、权限和真实消息替身。在切换前保留配置/数据及旧运行版本；SQLite 在服务停止或受支持的一致性备份时复制。保持原路径、账号、权限及未知配置；禁止把开发模板覆盖线上配置。升级后检查新进程、端口、WebUI、实际插件入口、启动日志/回执。失败恢复旧运行版本和旧数据，报告具体原因。稳定验证后才清理旧版程序，保留需要的备份。
+5. HTTP 200、服务 active、机器人在线、收件端真实可见是不同证据。若只获授权隔离试验，不启动额外真实机器人或改代理、账户和推送设置。
 
-## 3. 服务器验证与切换
+远程 WebUI 优先回环 + SSH 隧道（端口以实例实际配置为准）：
 
-1. 确认目标实例、服务用户、Node 版本、启动命令、当前配置入口和回退版本。检查真实插件树是否使用包名、工作区链接或版本目录下的 file URL。确认 QQ 是否在线，需扫码时按[联调步骤](image-delivery.md)处理。避免输出整份配置、日志或 base64。
-2. 传输已验归档到新目录，核对本地和远端 SHA-256。使用目标平台依赖，尤其是原生绘图库和中文字体。以实际服务用户在独立环境验证 API、文字、图片和关键异常。检查缺失指标、长标签和实际生成的图片。统计类查询对照同一天和同一分段。
-3. 切换前备份目标配置，保护权限。重新确认预期旧入口唯一且未被并发修改，仅替换该条目，保留插件 ID、触发规则和用户配置。按实例支持的方式重载或重启。失败时先确认没有其他新改动，再恢复原入口并复验，保留失败原因。不要覆盖用户在控制台期间保存的其他配置。
-4. 记录本次启动时间，核对新进程、加载日志、活动插件及入口和关键模块哈希。区分历史报错和本次错误。服务 active、容器 Up、端口可达、QQ 在线、事件已接入是不同证据。若约定真实投递，按授权目标检查回执和回读。若故障涉及入站，必须另查真实事件到指令的路径。
-5. 只要要求的实机验证未完成，就不发布。代码、配置默认值或归档内容有变化时，重新打包并验证受影响路径。说明已验证与未验证的部分。
+`ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:15028:127.0.0.1:5028 HOST_ALIAS`
 
-远程控制台优先使用回环监听和 SSH 隧道。如 `ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:15028:127.0.0.1:5028 HOST_ALIAS`，端口和别名由实际实例决定。代开 WebUI 时使用当前实例的授权登录方式，避免把令牌写入命令行、聊天或日志。实测前端读取 `?token=` 后可清除参数，用页面账号状态确认登录。HTTP 200 只能说明页面可访问。
+Windows → SSH 多行脚本优先 UTF-8 无 BOM、LF 文件，二进制用文件传输；核对 CRLF。不要把令牌写入聊天、命令行、日志或仓库。
 
-Windows 经 SSH 传多行脚本时注意 PowerShell 管道可能重新附加 CRLF，出现“文件名末尾多出回车”时检查远端接收的字节。优先上传已检查的 UTF-8 无 BOM、LF 脚本。二进制包用文件传输，不经文本管道。
+## 3. 发布已验包
 
-## 4. 只发布已验包
-
-- 已授权发布时确认目标 registry 和当前身份。遇到 401，先排除 registry 错误，再按本次凭据授权处理。限某次版本的密钥授权不能延用。不要输出密钥、把令牌放进参数或写入仓库。需要临时 npm 配置时仅保留指向专用环境变量的占位符，并把认证限定到目标 registry，结束时清理。
-- 确认提交对应验收过的源码。按约定推送 Git 分支。发布时传入上面保存的绝对路径 `npm publish "$archive" --registry=https://registry.npmjs.org/`，按项目调整 registry、access 与 tag。用相对路径时带 `./`，裸写 `dist/文件名.tgz` 曾被解析为 GitHub 引用。不要在发布时从源码重打包。
-- 检查指定版本、目标标签以及 `dist.integrity`。若 npm 已受理但读到旧版本或下载暂时 404，检查 `Age` 和 `Cache-Control`，按缓存时间有限等待。查询参数仅用于诊断，最终用普通 npm 下载。不因短时缓存重发。超时后报告已受理、仍待核验的内容。
-- 以下示例使用默认官方 registry 和 `latest`。改用其他发布渠道时相应替换。把下载目录与候选目录分开，不允许同名回下载覆盖已验包。
-
-```powershell
-$registry = 'https://registry.npmjs.org/'
-$pkg = Get-Content -Raw -Encoding utf8 package.json | ConvertFrom-Json
-$download = (New-Item -ItemType Directory -Path (Join-Path $work 'download')).FullName
-$opts = @("--registry=$registry", "--cache=$download/cache", '--prefer-online', '--ignore-scripts')
-$meta = npm view "$($pkg.name)@latest" version dist.integrity --json @opts | ConvertFrom-Json
-if ($LASTEXITCODE -or $meta.version -ne $pkg.version -or !$meta.'dist.integrity') { throw 'registry not verified' }
-npm pack "$($pkg.name)@$($pkg.version)" --pack-destination $download @opts
-if ($LASTEXITCODE) { throw 'download failed' }
-$copy = @(Get-ChildItem -LiteralPath $download -File -Filter '*.tgz')
-if ($copy.Count -ne 1) { throw 'expected one download' }
-node "$skill/scripts/verify-package.mjs" $archive --download $copy[0].FullName --integrity $meta.'dist.integrity'
-if ($LASTEXITCODE) { throw 'download mismatch' }
-```
-
-交付时分别说明提交、包版本和校验结果、服务器实际加载版本、实测目标范围、未覆盖项与升级方式。不要将服务器回读表述为用户手机已确认显示。
+- 有发布权限才核对当前 registry 身份。凭据限定目标 registry、权限和本次授权；不复用一次性授权，不输出或提交密钥。仅提交本次相关文件，保护现有用户改动。
+- 使用唯一已验绝对路径 `npm publish "$archive" --registry=https://registry.npmjs.org/`，按项目指定 access/tag。不要从源码重打包。指定相对归档必须带 `./`。
+- 查询实际版本与 tag、`dist.integrity`；再下载到不同目录（`npm pack <name>@<version> --pack-destination <download-dir> --ignore-scripts`），用 `verify-package.mjs "$archive" --download "$downloaded" --integrity "$sri"` 校验。短时缓存延迟先查看缓存头，有限等待而不是重复发布。
+- 更新 README/使用例、必要兼容变化和版本说明；它是入口，不是开发流水账。结论记录实际包 hash、应用版本、验证范围、未覆盖 (如无 Linux 浏览器) 和回滚/升级方式。不要用“已发布”代替下载验证或实际工作状态。

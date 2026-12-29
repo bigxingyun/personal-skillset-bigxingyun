@@ -1,4 +1,4 @@
 interface:
   display_name: "ChatLuna v2 插件开发"
-  short_description: "开发 ChatLuna v2 插件，排查图片与消息投递，验证部署和发布包"
-  default_prompt: "使用 $chatluna-v2-plugin-development 开发或排查 ChatLuna v2 插件，验证实际加载路径、功能和卸载重载，并说明验证范围。"
+  short_description: "核对实际宿主与插件契约，验证功能、资源、部署和发布包"
+  default_prompt: "使用 $chatluna-v2-plugin-development 开发或排查 ChatLuna v2 插件，先识别实际宿主版本和加载路径，按需求选择参考资料，验证功能、失败与重载，说明验证范围。"
